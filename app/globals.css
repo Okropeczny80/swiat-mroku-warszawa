@@ -890,3 +890,27 @@ small,.eyebrow,.side-caption,.field,.access,.logout,.nav-item,.primary,.secondar
 .organization-editor .editor-footer .save{background:#29251d;border:1px solid #806c4a;color:#e0cca5}
 @media(max-width:850px){.organization-workspace{grid-template-columns:240px minmax(0,1fr)}.organization-card-header{flex-wrap:wrap}.organization-card-actions{flex-direction:row;width:100%}.organization-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.organization-workspace{grid-template-columns:1fr;height:auto;min-height:calc(100vh - 60px)}.organization-list-panel{max-height:250px;border-right:0;border-bottom:1px solid #34362f}.organization-list{max-height:130px}.organization-card-header{padding:20px 16px;gap:14px}.organization-emblem{width:68px;height:68px;flex-basis:68px}.organization-title-block h1{font-size:31px}.organization-card-tabs{padding:0 8px}.organization-card-tabs button{padding:13px 9px;font-size:8px}.organization-tab-content{padding:20px 15px 40px}.organization-editor{padding:14px}.organization-editor .editor-grid{grid-template-columns:1fr}.organization-editor .editor-grid label.wide{grid-column:auto}.organization-member-row,.organization-location-row{align-items:flex-start}.organization-facts{gap:7px}.organization-facts>div{padding:11px}}
+
+
+/* Organization territory drawing map */
+.organization-territory-editor{margin-top:24px;border:1px solid #393b32;background:#111511;padding:14px}
+.organization-territory-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.organization-territory-toolbar>div{display:grid;gap:5px}
+.organization-territory-toolbar b{font:10px 'IBM Plex Mono',monospace;letter-spacing:1px;color:#b99a69}
+.organization-territory-toolbar small,.organization-map-footnote{font:10px/1.5 'IBM Plex Mono',monospace;color:#9e9789}
+.organization-territory-toolbar button,.organization-draw-status button,.organization-territory-form>button{padding:9px 12px;border:1px solid #806c4a;background:#29251d;color:#d7c49e;font:9px 'IBM Plex Mono',monospace;letter-spacing:.6px;white-space:nowrap}
+.organization-territory-toolbar button.active{background:#3a2825;border-color:#a66b62;color:#e3c4b8}
+.organization-territory-map{height:390px;width:100%;border:1px solid #393b32;background:#0b0e0d}
+.organization-draw-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0}
+.organization-draw-status span{margin-right:auto;color:#d7c49e;font:9px 'IBM Plex Mono',monospace}
+.organization-draw-status button{padding:6px 9px}
+.organization-draw-status button:disabled{opacity:.35}
+.organization-territory-form{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px;padding:12px;background:#171a16;border:1px solid #4a4335}
+.organization-territory-form label{display:grid;gap:5px;color:#b99a69;font:9px 'IBM Plex Mono',monospace}
+.organization-territory-form label.wide{grid-column:1/-1}
+.organization-territory-form input,.organization-territory-form textarea{width:100%;min-width:0;padding:9px;background:#0c100e;border:1px solid #414238;color:#ded5c5;font:12px 'IBM Plex Sans',sans-serif}
+.organization-territory-form input[type=color]{height:38px;padding:3px}
+.organization-territory-form>button{justify-self:start}
+.organization-territory-error{color:#d39a91;font-size:12px}
+.organization-map-footnote{display:block;margin-top:10px}
+@media(max-width:600px){.organization-territory-toolbar{align-items:flex-start;flex-direction:column}.organization-territory-map{height:300px}.organization-territory-form{grid-template-columns:1fr 90px}}
