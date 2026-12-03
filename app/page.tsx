@@ -14,6 +14,11 @@ type Location = {
   location_categories?: Category | null;
 };
 type LocationPhoto = { id: string; location_id: string; storage_path: string; caption: string | null; source: string | null; rights_note: string | null; is_primary: boolean; sort_order: number };
+type OrganizationMapLink = {
+  location_id: string; location_role: string;
+  organizations?: { id: string; name: string; abbreviation: string | null; organization_types?: { name: string } | null } | null;
+};
+const organizationRoleLabel: Record<string, string> = { headquarters: "Siedziba", branch: "Oddział", meeting_place: "Miejsce spotkań", other: "Powiązana lokalizacja" };
 type RouteResult = { geometry: GeoJSON.LineString; distance: number; duration: number } | null;
 const MARKER_ICONS = [
   { key: "places-court", label: "Miejsca publiczne", file: "/markers/places-court.svg" },
@@ -33,6 +38,7 @@ export default function Home() {
   const [activeSection, setActiveSection] = useState<"map" | "characters" | "organizations">("map");
   const [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const [categories, setCategories] = useState<Category[]>([]), [locations, setLocations] = useState<Location[]>([]);
+  const [organizationLinks, setOrganizationLinks] = useState<OrganizationMapLink[]>([]);
   const [selected, setSelected] = useState<Location | null>(null), [visible, setVisible] = useState<string[]>([]);
   const [query, setQuery] = useState(""), [categorySearch, setCategorySearch] = useState("");
   const [message, setMessage] = useState(""), [loading, setLoading] = useState(false);
@@ -59,16 +65,18 @@ export default function Home() {
   const load = useCallback(async () => {
     if (!supabase || !session) return;
     setLoading(true);
-    const [catRes, locRes] = await Promise.all([
+    const [catRes, locRes, orgLinkRes] = await Promise.all([
       supabase.from("location_categories").select("id,name,slug,color,icon,sort_order").is("deleted_at", null).order("sort_order"),
-      supabase.from("locations").select("*,location_categories(id,name,slug,color,icon,sort_order)").is("deleted_at", null).order("name")
+      supabase.from("locations").select("*,location_categories(id,name,slug,color,icon,sort_order)").is("deleted_at", null).order("name"),
+      supabase.from("organization_locations").select("location_id,location_role,organizations(id,name,abbreviation,organization_types(name))").is("deleted_at", null)
     ]);
-    if (catRes.error || locRes.error) setMessage("Nie udało się wczytać mapy: " + (catRes.error || locRes.error)?.message);
+    if (catRes.error || locRes.error || orgLinkRes.error) setMessage("Nie udało się wczytać mapy: " + (catRes.error || locRes.error || orgLinkRes.error)?.message);
     else {
       const cats = catRes.data || [];
       const locs = (locRes.data || []) as Location[];
       setCategories(cats);
       setLocations(locs);
+      setOrganizationLinks((orgLinkRes.data || []) as unknown as OrganizationMapLink[]);
       setVisible(current => current.length ? current.filter(id => cats.some(c => c.id === id)) : cats.map(c => c.id));
       setSelected(current => current ? locs.find(l => l.id === current.id) || null : null);
     }
@@ -98,9 +106,10 @@ export default function Home() {
   }, [session, selected?.id, photoReload]);
 
   const filteredLocations = useMemo(() => locations.filter(l => {
-    const text = [l.name, l.address, l.district, l.description].filter(Boolean).join(" ").toLocaleLowerCase("pl");
+    const linkedNames = organizationLinks.filter(link => link.location_id === l.id).map(link => link.organizations?.name || "").join(" ");
+    const text = [l.name, l.address, l.district, l.description, linkedNames].filter(Boolean).join(" ").toLocaleLowerCase("pl");
     return text.includes(query.toLocaleLowerCase("pl")) && (!l.category_id || visible.includes(l.category_id));
-  }), [locations, query, visible]);
+  }), [locations, organizationLinks, query, visible]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -224,7 +233,7 @@ export default function Home() {
             const count = locations.filter(l => l.category_id === c.id).length;
             return <div className="category-row" key={c.id}><button className="category-toggle" onClick={() => toggleCategory(c.id)}><span className="category-dot" style={{ background: c.color }} /><span>{c.name}</span><small>{count}</small></button><input type="checkbox" checked={visible.includes(c.id)} onChange={() => toggleCategory(c.id)} aria-label={"Pokaż kategorię " + c.name} /></div>;
           })}</div>
-          <div className="place-list">{filteredLocations.map(l => <button key={l.id} className={"place-row " + (selected?.id === l.id ? "chosen" : "")} onClick={() => setSelected(l)}><i style={{ background: l.location_categories?.color || "#a98c62" }} /><span><b>{l.name}</b><small>{l.district || l.address || "Warszawa"}</small></span><em>›</em></button>)}</div>
+          <div className="place-list">{filteredLocations.map(l => <button key={l.id} className={"place-row " + (selected?.id === l.id ? "chosen" : "")} onClick={() => setSelected(l)}><i style={{ background: l.location_categories?.color || "#a98c62" }} /><span><b>{l.name}</b><small>{l.district || l.address || "Warszawa"}</small>{organizationLinks.some(link => link.location_id === l.id) && <em className="place-organization-indicator">◈ ORGANIZACJA</em>}</span><em>›</em></button>)}</div>
         </section>
         <button className="add-location" onClick={() => newLocation()}>＋ NOWA LOKALIZACJA · FORMULARZ</button>
       </aside>}
@@ -232,7 +241,7 @@ export default function Home() {
       <section className="map-stage">
         <div className="map-title"><span>WARSZAWA / POLSKA</span><b>PLAN MIASTA · WIDOK OPERACYJNY</b><button type="button" className={"map-place-toggle" + (placing ? " active" : "")} onClick={() => { setPlacing(v => !v); setMessage(placing ? "Anulowano dodawanie punktu." : "Tryb dodawania: kliknij wybrane miejsce na mapie."); }}>{placing ? "ANULUJ WSKAZYWANIE ×" : "＋ WSKAŻ PUNKT NA MAPIE"}</button><span>1997</span></div>
         {placing && <div className="map-placement-hint">TRYB DODAWANIA · KLIKNIJ NA MAPIE, ABY USTAWIĆ ZNACZNIK</div>}
-        <MapView locations={filteredLocations} selectedId={selected?.id || null} route={route?.geometry || null} onSelect={p => setSelected(p as Location)} placing={placing} onMapClick={handleMapClick} />
+        <MapView locations={filteredLocations} organizationLinks={organizationLinks} selectedId={selected?.id || null} route={route?.geometry || null} onSelect={p => setSelected(p as Location)} placing={placing} onMapClick={handleMapClick} />
         {loading && <div className="map-loading">SYNCHRONIZACJA DANYCH…</div>}
         {!rightOpen && <button className="reopen right-reopen" onClick={() => setRightOpen(true)}>KARTA MIEJSCA ‹</button>}
       </section>
@@ -245,6 +254,7 @@ export default function Home() {
           <div className="detail-content"><div className="detail-status"><span style={{ background: selected.location_categories?.color || "#a98c62" }} />{selected.status === "active" ? "AKTYWNE" : selected.status.toUpperCase()}</div><h1>{selected.name}</h1><p className="address">{[selected.address, selected.district].filter(Boolean).join(" · ") || "Brak adresu"}</p>
             <div className="coordinates">{selected.latitude != null && selected.longitude != null ? selected.latitude.toFixed(5) + " · " + selected.longitude.toFixed(5) : "BRAK WSPÓŁRZĘDNYCH"}<span>{selected.campaign_period || "1997"}</span></div>
             <section className="detail-section"><small>OPIS / CHARAKTERYSTYKA</small><p>{selected.description || "Brak opisu tego miejsca."}</p></section>
+            {organizationLinks.filter(link => link.location_id === selected.id && link.organizations).length > 0 && <section className="detail-section location-organizations"><small>POWIĄZANE ORGANIZACJE</small>{organizationLinks.filter(link => link.location_id === selected.id && link.organizations).map(link => <div className="location-organization-row" key={link.location_id + link.organizations!.id}><span className="organization-link-seal">◈</span><div><b>{link.organizations!.name}</b><small>{link.organizations!.organization_types?.name || "Organizacja"} · {organizationRoleLabel[link.location_role] || link.location_role}</small></div><button type="button" onClick={() => setActiveSection("organizations")}>KARTA ↗</button></div>)}</section>}
             <section className="detail-section photo-gallery-section"><div className="photo-gallery-heading"><small>GALERIA FOTOGRAFII</small><button type="button" onClick={() => setPhotoManager(true)}>ZARZĄDZAJ ZDJĘCIAMI</button></div>
               {photos.length ? <div className="photo-gallery-grid">{photos.map(photo => <button type="button" key={photo.id} className={"photo-thumb" + (photo.is_primary ? " primary" : "")} onClick={() => setPhotoManager(true)} title={photo.caption || "Otwórz zarządzanie zdjęciami"}>{photoUrls[photo.id] ? <img src={photoUrls[photo.id]} alt={photo.caption || "Fotografia lokalizacji"} /> : <span>ŁADOWANIE…</span>}{photo.is_primary && <i>GŁÓWNE</i>}</button>)}</div> : <p>Brak fotografii. Dodaj zdjęcia do galerii tej lokalizacji.</p>}
             </section>
