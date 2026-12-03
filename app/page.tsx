@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import MapView from "@/components/MapView";
 import CharacterModule from "@/components/CharacterModule";
 import OrganizationModule from "@/components/OrganizationModule";
+import LocationCharacterLinks from "@/components/LocationCharacterLinks";
 
 type Category = { id: string; name: string; slug: string; color: string; icon: string | null; sort_order: number };
 type Location = {
@@ -255,6 +256,7 @@ export default function Home() {
             <div className="coordinates">{selected.latitude != null && selected.longitude != null ? selected.latitude.toFixed(5) + " · " + selected.longitude.toFixed(5) : "BRAK WSPÓŁRZĘDNYCH"}<span>{selected.campaign_period || "1997"}</span></div>
             <section className="detail-section"><small>OPIS / CHARAKTERYSTYKA</small><p>{selected.description || "Brak opisu tego miejsca."}</p></section>
             {organizationLinks.filter(link => link.location_id === selected.id && link.organizations).length > 0 && <section className="detail-section location-organizations"><small>POWIĄZANE ORGANIZACJE</small>{organizationLinks.filter(link => link.location_id === selected.id && link.organizations).map(link => <div className="location-organization-row" key={link.location_id + link.organizations!.id}><span className="organization-link-seal">◈</span><div><b>{link.organizations!.name}</b><small>{link.organizations!.organization_types?.name || "Organizacja"} · {organizationRoleLabel[link.location_role] || link.location_role}</small></div><button type="button" onClick={() => setActiveSection("organizations")}>KARTA ↗</button></div>)}</section>}
+            <LocationCharacterLinks locationId={selected.id} organizationIds={organizationLinks.filter(link => link.location_id === selected.id && link.organizations).map(link => link.organizations!.id)} session={session} onMessage={setMessage} />
             <section className="detail-section photo-gallery-section"><div className="photo-gallery-heading"><small>GALERIA FOTOGRAFII</small><button type="button" onClick={() => setPhotoManager(true)}>ZARZĄDZAJ ZDJĘCIAMI</button></div>
               {photos.length ? <div className="photo-gallery-grid">{photos.map(photo => <button type="button" key={photo.id} className={"photo-thumb" + (photo.is_primary ? " primary" : "")} onClick={() => setPhotoManager(true)} title={photo.caption || "Otwórz zarządzanie zdjęciami"}>{photoUrls[photo.id] ? <img src={photoUrls[photo.id]} alt={photo.caption || "Fotografia lokalizacji"} /> : <span>ŁADOWANIE…</span>}{photo.is_primary && <i>GŁÓWNE</i>}</button>)}</div> : <p>Brak fotografii. Dodaj zdjęcia do galerii tej lokalizacji.</p>}
             </section>
