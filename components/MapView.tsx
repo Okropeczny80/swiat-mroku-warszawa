@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 type Place = { id: string; name: string; latitude: number | null; longitude: number | null; address?: string | null; district?: string | null; marker_icon?: string | null; location_categories?: { color?: string | null; name?: string | null } | null };
 type Route = GeoJSON.LineString | null;
-export default function MapView({ locations, selectedId, route, onSelect, placing, onMapClick }: { locations: Place[]; selectedId: string | null; route: Route; onSelect: (p: Place) => void; placing: boolean; onMapClick: (latitude: number, longitude: number) => void }) {
+type OrganizationMapLink = { location_id: string; location_role: string; organizations?: { name: string; abbreviation: string | null; organization_types?: { name: string } | null } | null };
+const roleLabel: Record<string, string> = { headquarters: "Siedziba", branch: "Oddział", meeting_place: "Miejsce spotkań", other: "Powiązana lokalizacja" };
+export default function MapView({ locations, organizationLinks, selectedId, route, onSelect, placing, onMapClick }: { locations: Place[]; organizationLinks: OrganizationMapLink[]; selectedId: string | null; route: Route; onSelect: (p: Place) => void; placing: boolean; onMapClick: (latitude: number, longitude: number) => void }) {
   const host = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]), select = useRef(onSelect), didInitialFit = useRef(false);
   const [mapError, setMapError] = useState("");
@@ -52,8 +54,17 @@ export default function MapView({ locations, selectedId, route, onSelect, placin
     locations.forEach(p => {
       if (typeof p.latitude !== "number" || typeof p.longitude !== "number") return;
       const el = document.createElement("button");
-      el.type = "button"; el.className = "map-marker" + (p.marker_icon === "pentacle" ? " map-marker-icon-pentacle" : "") + (p.id === selectedId ? " selected" : "");
+      el.type = "button";
+      const linkedOrganizations = organizationLinks.filter(link => link.location_id === p.id && link.organizations);
+      el.className = "map-marker" + (p.marker_icon === "pentacle" ? " map-marker-icon-pentacle" : "") + (linkedOrganizations.length ? " has-organization" : "") + (p.id === selectedId ? " selected" : "");
       el.style.setProperty("--marker-color", p.location_categories?.color || "#8b8b8b");
+      if (linkedOrganizations.length) {
+        const badge = document.createElement("span");
+        badge.className = "map-marker-org-badge";
+        badge.textContent = linkedOrganizations.length > 9 ? "9+" : String(linkedOrganizations.length);
+        badge.setAttribute("aria-hidden", "true");
+        el.appendChild(badge);
+      }
       if (p.marker_icon) {
         const icon = document.createElement("img");
         icon.src = "/markers/" + p.marker_icon + ".svg";
@@ -69,12 +80,15 @@ export default function MapView({ locations, selectedId, route, onSelect, placin
       }
       el.title = p.name; el.setAttribute("aria-label", "Otwórz lokalizację: " + p.name);
       const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([p.longitude, p.latitude])
-        .setPopup(new maplibregl.Popup({ offset: 18 }).setText([p.name, p.district, p.address].filter(Boolean).join(" · "))).addTo(m);
+        .setPopup(new maplibregl.Popup({ offset: 18 }).setText([
+          p.name, p.district, p.address,
+          ...linkedOrganizations.map(link => "◈ " + (link.organizations?.name || "Organizacja") + " — " + (roleLabel[link.location_role] || link.location_role))
+        ].filter(Boolean).join("\\n"))).addTo(m);
       el.addEventListener("click", () => select.current(p));
       markers.current.push(marker); bounds.extend([p.longitude, p.latitude]); count++;
     });
     if (count && !didInitialFit.current) { m.fitBounds(bounds, { padding: 75, maxZoom: 13, duration: 450 }); didInitialFit.current = true; }
-  }, [locations, selectedId]);
+  }, [locations, organizationLinks, selectedId]);
   useEffect(() => {
     const m = map.current; if (!m) return;
     const apply = () => {
@@ -91,5 +105,5 @@ export default function MapView({ locations, selectedId, route, onSelect, placin
     };
     if (m.isStyleLoaded()) apply(); else m.once("load", apply);
   }, [route]);
-  return <div className="map-wrap"><div ref={host} className="map-canvas" />{mapError && <div className="map-error" role="status">{mapError}</div>}<div className="map-legend"><span><i /> LOKALIZACJE</span><span><i className="route-key" /> TRASA</span></div><div className="map-credit">MAPA WSPÓŁCZESNA · DANE GEOGRAFICZNE NIE ODWZOROWUJĄ STANU Z 1997 R.</div></div>;
+  return <div className="map-wrap"><div ref={host} className="map-canvas" />{mapError && <div className="map-error" role="status">{mapError}</div>}<div className="map-legend"><span><i /> LOKALIZACJE</span><span><i className="organization-key">◈</i> ORGANIZACJE</span><span><i className="route-key" /> TRASA</span></div><div className="map-credit">MAPA WSPÓŁCZESNA · DANE GEOGRAFICZNE NIE ODWZOROWUJĄ STANU Z 1997 R.</div></div>;
 }
