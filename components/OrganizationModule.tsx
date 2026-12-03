@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import OrganizationTerritoryMap from "@/components/OrganizationTerritoryMap";
 
 type OrgType = { id: string; name: string; sort_order: number };
 type Organization = {
@@ -260,7 +261,7 @@ export default function OrganizationModule({ session, onMessage }: { session: an
             {territories.map(t => <div className="organization-territory-row" key={t.id}><i style={{ background: t.fill_color, borderColor: t.border_color }} /><div><b>{t.name}</b>{t.note && <small>{t.note}</small>}</div></div>)}
             {!territories.length && <p>Ta organizacja nie kontroluje jeszcze żadnego oznaczonego obszaru.</p>}
           </section>
-          <div className="organization-territory-hint"><b>MAPA WPŁYWÓW</b><p>Obszary kontroli będą rysowane bezpośrednio na mapie Warszawy jako wielokąty. Można będzie przypisać organizacji wiele obszarów, nadać im kolor i zapisać historię zmian granic.</p><small>Model danych i zabezpieczenia terytoriów są już przygotowane. Narzędzie rysowania zostanie podłączone do mapy w następnym kroku.</small></div>
+          <OrganizationTerritoryMap organizationId={selected.id} territories={territories} onSaved={() => void loadDetails(selected.id)} />
         </div>}
       </>}
     </section>
