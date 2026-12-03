@@ -928,3 +928,17 @@ small,.eyebrow,.side-caption,.field,.access,.logout,.nav-item,.primary,.secondar
 .location-organization-row b{color:#e2d3b6;font:15px 'EB Garamond',serif}
 .location-organization-row small{color:#a99b80;font:8px 'IBM Plex Mono',monospace;letter-spacing:.3px}
 .location-organization-row button{padding:6px 7px;background:transparent;border:1px solid #66563a;color:#d4bd91;font:8px 'IBM Plex Mono',monospace;white-space:nowrap}
+
+
+.location-character-links{margin-top:18px;padding-top:16px;border-top:1px solid rgba(174,151,117,.2)}
+.location-character-group{display:flex;flex-direction:column;gap:7px;margin:10px 0}
+.location-character-group>em{font-size:9px;letter-spacing:1.4px;color:#a98c78;font-style:normal}
+.location-character-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 9px;background:rgba(255,255,255,.025);border:1px solid rgba(174,151,117,.14)}
+.location-character-row>div{display:flex;flex-direction:column;gap:3px}
+.location-character-row b{font-size:12px;color:#ded2bd}
+.location-character-row span{font-size:10px;color:#999087}
+.location-character-row button{font-size:9px;padding:5px 7px;border:1px solid rgba(174,151,117,.25);background:transparent;color:#c5a77e;cursor:pointer}
+.location-character-form{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.location-character-form select,.location-character-form input{min-width:0;width:100%;padding:8px;background:#171719;border:1px solid #393538;color:#cfc5b8;font:inherit;font-size:11px}
+.location-character-form select{grid-column:1/-1}
+.location-character-form button{grid-column:1/-1;padding:9px;background:rgba(169,140,98,.1);border:1px solid rgba(169,140,98,.4);color:#c9ad84;font-size:9px;letter-spacing:1px;cursor:pointer}
