@@ -123,3 +123,44 @@ Drobne ulepszenia do rozważenia po mechanice: polskie etykiety statusów, pseud
 - Sprawdzić aktualny kod komponentów i nawigacji, istniejące tabele organizations i organization_memberships oraz sposób, w jaki karta postaci wyświetla przynależności.
 - Rozpoznać, co już istnieje i czego brakuje dla pełnego modułu Frakcje/Organizacje.
 - Najpierw omówić i uzgodnić zakres, UX oraz model danych. Bez zmian schematu, RLS, Storage czy danych przed audytem i zgodą.
+
+---
+
+## Wznowienie pracy — stan po sesji 2026-12-03
+
+### Gdzie jesteśmy
+- Moduł ORGANIZACJE jest już w aplikacji i na produkcji. Umożliwia rejestr organizacji, członków, strukturę, lokalizacje oraz terytoria.
+- Powiązanie STRACIATELLA → Kredytowa (siedziba) zostało potwierdzone w Supabase.
+- Główna mapa pokazuje teraz oznaczenia lokalizacji powiązanych z organizacjami; karta miejsca ma sekcję organizacji.
+- Karta lokalizacji ma nową sekcję „POWIĄZANE POSTACIE”:
+  - bezpośrednie relacje postaci z miejscem niezależne od członkostwa w organizacji;
+  - etykieta relacji i opcjonalna notatka;
+  - automatyczna lista aktywnych członków organizacji przypisanych do lokalizacji;
+  - możliwość odłączenia bezpośredniego powiązania.
+- Nowa tabela Supabase: `location_character_links`, migracja `20261203000200_location_character_links.sql`, RLS dla aktywnego MG i audyt.
+- Najnowszy commit main: `5ba9e968976cecd0ac9012526ae2dfacd71c4fb9`.
+- Najnowszy Vercel production deployment: `dpl_E2WjQPxXcYMSLqdCLXMYFCTYd5jw`, status **READY**.
+- Build przeszedł; test funkcjonalny w zalogowanej przeglądarce nie został jeszcze wykonany. Zacząć od testów opisanych poniżej.
+
+### Pierwsza czynność po wznowieniu
+Wykonać test produkcyjny na Kredytowej:
+1. Twarde odświeżenie aplikacji.
+2. Sprawdzić widoczność STRACIATELLI w sekcji „POWIĄZANE ORGANIZACJE”.
+3. Dodać do Kredytowej bezpośrednią relację z postacią niezrzeszoną (np. „Bywa”).
+4. Odświeżyć kartę i potwierdzić, że relacja została zapisana.
+5. Sprawdzić automatyczną listę aktywnych członków STRACIATELLI.
+6. Sprawdzić odłączenie relacji indywidualnej.
+
+### Bezwzględnie zachować
+- Zaakceptowany wygląd karty postaci: portret 4:3, obecne kadrowanie, galeria, dyskretny przycisk usuwania 22×22 px. Nie przebudowywać.
+- Zaakceptowany wygląd i zachowanie karty mechanicznej: atrybuty, umiejętności, pełne/puste kropki 0–5, listy Atutów/Wad/Mocy.
+- Styl mapy Gothic Noir, układ trzech paneli, zaakceptowane znaczniki i ich kolory/rozmiary.
+- Obecne moduły i istniejące projekty GitHub/Vercel/Supabase.
+
+### Zasady pracy
+- Bezpośrednio na GitHub `main`, bez nowych branchy/PR i bez duplikowania projektów.
+- Nie używać Work. Używać dostępnych integracji GitHub, Supabase i Vercel.
+- Przed pracą z Supabase przeczytać skill Supabase.
+- Nie zmieniać Auth, RLS, Storage ani danych bez konkretnej diagnozy i uzgodnienia.
+- Nie uznawać funkcji za gotową na podstawie samego commita lub READY; wymagany jest test UI/runtime.
+- Dokumenty stanu: `docs/PROJECT_STATE.md` (pełny zapis), `docs/SESSION_HANDOFF.md` (instrukcja wznowienia), `docs/DECISIONS.md` (trwałe decyzje).
