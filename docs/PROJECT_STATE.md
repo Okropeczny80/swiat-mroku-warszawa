@@ -212,3 +212,53 @@ Wniosek: przeglądarka dociera do właściwego Supabase i wywołuje właściwy e
 - Status deploymentu ostatniej poprawki: Vercel BUILDING przy sprawdzeniu; produkcyjnego READY nie potwierdzono.
 - Nie zmieniać już zaakceptowanego wyglądu portretu, crop ani galerii bez prośby użytkownika.
 - Następny moduł: FRAKCJE/ORGANIZACJE. Przed implementacją wykonać audyt istniejących tabel organizations i organization_memberships, obecnego fragmentu przynależności na kartach postaci oraz UI/nawigacji; dopiero potem uzgodnić zakres i wygląd. Nie zakładać, że osobny moduł frakcji już istnieje.
+
+---
+
+## Sesja 2026-12-03 — organizacje na mapie i relacje postaci z lokalizacjami
+
+### Zakres wykonanych prac
+- Moduł ORGANIZACJE został przeniesiony na `main` i wdrożony produkcyjnie wcześniej w tej sesji (PR #3, merge commit `d2a020795fee9c76c38dc81c95f2e6f7f11da898`; deployment `dpl_4uRCsQLJbdj47cGtYGTYpjWxZn5o`, READY).
+- Moduł pozwala prowadzić rejestr organizacji, ich strukturę, członków, lokalizacje i terytoria; obsługuje poufne notatki MG oraz rysowanie terytoriów GeoJSON.
+- Potwierdzono w bazie powiązanie organizacji STRACIATELLA z lokalizacją Kredytowa, rola `headquarters` (siedziba).
+- Główna mapa została uzupełniona o odczyt `organization_locations`: lokalizacje z organizacjami otrzymują dyskretne złote oznaczenie i licznik, popup pokazuje organizacje, a karta lokalizacji wyświetla sekcję „POWIĄZANE ORGANIZACJE”. Wyszukiwanie lokalizacji uwzględnia nazwy powiązanych organizacji.
+- Karta lokalizacji otrzymała nowy komponent `components/LocationCharacterLinks.tsx` i sekcję „POWIĄZANE POSTACIE”.
+- Dodano niezależne, bezpośrednie powiązania postaci z lokalizacją — postać nie musi należeć do żadnej organizacji. Przy dodawaniu można określić etykietę relacji (np. „Mieszka”, „Pracuje”, „Bywa”) i notatkę; powiązanie można odłączyć.
+- Karta lokalizacji automatycznie pokazuje również aktywnych członków organizacji powiązanych z daną lokalizacją, wraz z nazwą organizacji i funkcją członka. Członkowie wyświetleni przez organizację nie są dublowani w sekcji relacji indywidualnych.
+- Nowa tabela `public.location_character_links`: FK do `locations` i `characters`, etykieta relacji, notatka, pola audytowe/soft-delete, unikalny aktywny związek lokalizacja–postać, indeks lokalizacji, RLS dla aktywnego MG oraz triggery `private.set_updated_at()` i `private.write_audit_log()`.
+- Migracja wykonana w Supabase: `location_character_links` (plik repo: `supabase/migrations/20261203000200_location_character_links.sql`). Wynik narzędzia migracji: success.
+- Nie zmieniano istniejącego wyglądu kart postaci ani organizacji.
+
+### Ostatnie commity na main
+- `2dec6c5914382760b0bd897ac73ae7baeec3c7c0` — Add direct character links to location cards.
+- `cfee60eb713b1521466a60c30c83ca3fdfd0a143` — Add direct location-character relationships.
+- `3f1dff322204d48aa8cab6d7735fb5a3ff5afa03` — Show character relationships on location cards.
+- `5ba9e968976cecd0ac9012526ae2dfacd71c4fb9` — Style character links in location cards.
+- Ostatni potwierdzony HEAD `main`: `5ba9e968976cecd0ac9012526ae2dfacd71c4fb9`.
+
+### Wdrożenie i poziom weryfikacji
+- Najnowszy produkcyjny deployment Vercel: `dpl_E2WjQPxXcYMSLqdCLXMYFCTYd5jw`, commit `5ba9e968976cecd0ac9012526ae2dfacd71c4fb9`, stan **READY**.
+- Logi builda dla wcześniejszego commitu `2dec6c5` potwierdzają kompilację Next.js, lint/type-check, generowanie stron i finalizację builda. Najnowszy deployment `5ba9e96` ma status READY.
+- Nie wykonano interaktywnego testu zalogowanego użytkownika na produkcji. Nie deklarować jeszcze pełnego testu runtime CRUD ani rzeczywistego wyświetlania danych w przeglądarce.
+- Deploymenty pośrednie dla wcześniejszych commitów tej serii zostały anulowane przez Vercel; najnowszy deployment jest READY. Nie są to błędy aktualnej wersji.
+- W logach pojawia się ostrzeżenie npm `Unknown env config "cache-dir"`; nie jest ono błędem kompilacji.
+
+### Zaakceptowany stan karty postaci — nie zmieniać
+- Użytkownik zaakceptował aktualny wygląd karty postaci, portret 4:3, kadrowanie oraz galerię z dyskretnym przyciskiem usuwania 22×22 px.
+- Zachować obecny układ, proporcje, crop, galerię i zachowanie. Nie przebudowywać ani nie „ulepszać” karty postaci przy okazji kolejnych modułów bez wyraźnej prośby.
+- Karta mechaniczna pozostaje w obecnym zaakceptowanym kierunku: atrybuty i umiejętności ze skalą 0–5, pełne/puste kropki, listy Atutów/Wad/Mocy. Nie zmieniać jej zawartości ani typografii bez uzgodnienia z użytkownikiem.
+
+### Następny etap — test relacji na produkcji
+1. Otworzyć produkcję `https://swiat-mroku-warszawa.vercel.app` i wykonać twarde odświeżenie.
+2. Otworzyć lokalizację Kredytowa i sprawdzić, czy sekcja „POWIĄZANE ORGANIZACJE” pokazuje STRACIATELLĘ.
+3. Sprawdzić sekcję „POWIĄZANE POSTACIE”: wybrać istniejącą postać bez organizacji, dodać np. relację „Bywa”, zapisać, odświeżyć kartę i potwierdzić trwałość.
+4. Sprawdzić, czy aktywni członkowie STRACIATELLI pojawiają się automatycznie w grupie personelu organizacji.
+5. Zweryfikować odłączenie bezpośredniej relacji i zachowanie członkostwa organizacyjnego.
+6. Jeśli pojawi się błąd, najpierw zebrać komunikat UI/konsoli i sprawdzić dane/relacje Supabase. Nie zmieniać schematu ani istniejących danych bez diagnozy.
+7. Dopiero po testach uznać funkcję za zweryfikowaną end-to-end.
+
+### Zasady kontynuacji
+- Pracować na istniejącym repozytorium i bezpośrednio na `main`; nie tworzyć nowych branchy, PR ani dodatkowych projektów.
+- Nie kierować użytkownika do Work. Korzystać z istniejących integracji GitHub, Supabase i Vercel.
+- Nie zmieniać zaakceptowanego wyglądu kart postaci, mapy, znaczników ani istniejących modułów bez potrzeby i uzgodnienia.
+- Po każdej zmianie osobno potwierdzić commit, status deploymentu, wdrożenie i test funkcjonalny.
