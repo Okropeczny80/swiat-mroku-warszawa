@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import MapView from "@/components/MapView";
 import CharacterModule from "@/components/CharacterModule";
+import OrganizationModule from "@/components/OrganizationModule";
 
 type Category = { id: string; name: string; slug: string; color: string; icon: string | null; sort_order: number };
 type Location = {
@@ -29,7 +30,7 @@ const fmtDuration = (s: number) => { const m = Math.round(s / 60); return m >= 6
 
 export default function Home() {
   const [session, setSession] = useState<any>(null), [ready, setReady] = useState(false);
-  const [activeSection, setActiveSection] = useState<"map" | "characters">("map");
+  const [activeSection, setActiveSection] = useState<"map" | "characters" | "organizations">("map");
   const [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const [categories, setCategories] = useState<Category[]>([]), [locations, setLocations] = useState<Location[]>([]);
   const [selected, setSelected] = useState<Location | null>(null), [visible, setVisible] = useState<string[]>([]);
@@ -201,10 +202,10 @@ export default function Home() {
   return <main className={"map-app" + (textLarge ? " text-large" : "")}>
     <header className="map-topbar">
       <div className="brand"><div className="brand-wordmark"><strong>ŚWIAT MROKU</strong><small>WARSZAWA · 1997</small></div></div>
-      <nav className="top-tabs"><button className={activeSection === "map" ? "active" : ""} onClick={() => setActiveSection("map")}>MAPA</button><button className={activeSection === "characters" ? "active" : ""} onClick={() => setActiveSection("characters")}>POSTACIE</button><button disabled>ORGANIZACJE</button><button disabled>POWIĄZANIA</button><button disabled>ARCHIWUM</button><button disabled>SZUKAJ</button></nav>
+      <nav className="top-tabs"><button className={activeSection === "map" ? "active" : ""} onClick={() => setActiveSection("map")}>MAPA</button><button className={activeSection === "characters" ? "active" : ""} onClick={() => setActiveSection("characters")}>POSTACIE</button><button className={activeSection === "organizations" ? "active" : ""} onClick={() => setActiveSection("organizations")}>ORGANIZACJE</button><button disabled>POWIĄZANIA</button><button disabled>ARCHIWUM</button><button disabled>SZUKAJ</button></nav>
       <div className="user-tools"><span>● MG / {session.user.email}</span><button type="button" onClick={() => setTextLarge(v => !v)} aria-pressed={textLarge} aria-label={textLarge ? "Przywróć standardowy rozmiar tekstu" : "Powiększ tekst"}>{textLarge ? "A−" : "A+"}</button><button onClick={() => supabase?.auth.signOut()}>WYLOGUJ ↗</button></div>
     </header>
-    {activeSection === "characters" ? <CharacterModule session={session} onMessage={setMessage} /> : <div className="map-workspace">
+    {activeSection === "characters" ? <CharacterModule session={session} onMessage={setMessage} /> : activeSection === "organizations" ? <OrganizationModule session={session} onMessage={setMessage} /> : <div className="map-workspace">
       {leftOpen && <aside className="map-left">
         <div className="panel-heading"><div><small>NAWIGACJA TERENOWA</small><h2>Warszawa</h2></div><button onClick={() => setLeftOpen(false)} aria-label="Zwiń panel">‹</button></div>
         <section className="route-card">
